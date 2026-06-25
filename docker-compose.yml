@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  # Nginx Load Balancer
+  load_balancer:
+    image: nginx:latest
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - web1
+      - web2
+
+  # Node.js Web Servers
+  web1:
+    build: ./app
+    environment:
+      - PORT=3000
+    depends_on:
+      - master1
+      - master2
+
+  web2:
+    build: ./app
+    environment:
+      - PORT=3000
+    depends_on:
+      - master1
+      - master2
+
+  # Database Shard 1 (Odd IDs)
+  master1:
+    image: mysql:8.0
+    command: --server-id=1 --log-bin=mysql-bin --enforce-gtid-consistency=ON --gtid-mode=ON
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=bank
+    ports:
+      - "33061:3306"
+    volumes:
+      - ./db/master1-init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  slave1:
+    image: mysql:8.0
+    command: --server-id=2 --enforce-gtid-consistency=ON --gtid-mode=ON
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+    depends_on:
+      - master1
+    volumes:
+      - ./db/slave1-init.sh:/docker-entrypoint-initdb.d/init.sh
+
+  # Database Shard 2 (Even IDs)
+  master2:
+    image: mysql:8.0
+    command: --server-id=3 --log-bin=mysql-bin --enforce-gtid-consistency=ON --gtid-mode=ON
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=bank
+    ports:
+      - "33062:3306"
+    volumes:
+      - ./db/master2-init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  slave2:
+    image: mysql:8.0
+    command: --server-id=4 --enforce-gtid-consistency=ON --gtid-mode=ON
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+    depends_on:
+      - master2
+    volumes:
+      - ./db/slave2-init.sh:/docker-entrypoint-initdb.d/init.sh

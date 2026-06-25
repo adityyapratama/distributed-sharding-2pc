@@ -1,0 +1,13 @@
+{
+  "name": "distributed-sharding-2pc",
+  "version": "1.0.0",
+  "description": "Simulation of Distributed System with Sharding and 2PC",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mysql2": "^3.6.5"
+  }
+}
